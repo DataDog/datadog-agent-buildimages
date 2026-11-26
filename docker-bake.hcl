@@ -19,6 +19,7 @@ variable "versions" {
     RUST_VERSION        = "1.91.0"
     RVM_VERSION         = "1.29.12"
     RUSTUP_VERSION      = "1.26.0"
+    CARGO_DENY_VERSION  = "0.21.0"
     BUNDLER_VERSION     = "2.4.20"
     VAULT_VERSION       = "1.17.2"
     DATADOG_CI_VERSION  = "5.19.0"
