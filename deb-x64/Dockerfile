@@ -153,7 +153,7 @@ RUN curl -LO https://www.openssl.org/source/openssl-${OPENSSL_VERSION}.tar.gz \
     && rm -rf openssh-${OPENSSH_VERSION} openssh-${OPENSSH_VERSION}.tar.gz /opt/openssl-ssh
 
 # Now install a recent enough liblzma (5.2+) which supports parallel compression
-RUN git clone -b v${LIBLZMA_VERSION} https://git.tukaani.org/xz.git \
+RUN git clone -b v${LIBLZMA_VERSION} https://github.com/tukaani-project/xz.git \
     && cd xz \
     && autoreconf -vif \
     && ./configure --prefix=/usr/ \
