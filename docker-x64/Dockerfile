@@ -1,6 +1,8 @@
+ARG BUILDENV_REGISTRY
+
 FROM registry.ddbuild.io/agent-delivery/dd-pkg:v0.9.0 AS dd_pkg
 
-FROM 486234852809.dkr.ecr.us-east-1.amazonaws.com/docker:20.10
+FROM ${BUILDENV_REGISTRY}/images/docker:27.3.1
 
 ARG VAULT_VERSION=1.17.2
 ARG VAULT_CHECKSUM=a0c0449e640c8be5dcf7b7b093d5884f6a85406dbb86bbad0ea06becad5aaab8
