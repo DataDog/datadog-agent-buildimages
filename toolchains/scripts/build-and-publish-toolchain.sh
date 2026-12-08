@@ -11,7 +11,7 @@ CHANNEL=$(resolve_toolchain_channel "${TOOLCHAIN_HOST_ARCH}" "${TOOLCHAIN_TARGET
 if [[ -n "${CHANNEL}" ]]; then
     KEY=$(toolchain_artifact_key "${TOOLCHAIN_HOST_ARCH}" "${TOOLCHAIN_TARGET_ARCH}" "${TOOLCHAIN_HASH}" "${CHANNEL}")
     echo "Toolchain already published for this recipe under ${CHANNEL}/, nothing to do"
-    echo "Toolchain: https://dd-agent-build-artifacts.s3.amazonaws.com/${KEY}"
+    echo "Toolchain: $(artifact_url "${TOOLCHAIN_TARGET_ARCH}" "${KEY}")"
     exit 0
 fi
 

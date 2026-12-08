@@ -96,6 +96,17 @@ artifact_exists() {
     fi
 }
 
+artifact_url() {
+    local target_arch="$1"
+    local key="$2"
+
+    if [[ "${target_arch}" == "aix" ]]; then
+        echo "https://mass-read.us1.ddbuild.io/internal/artifact/${key}"
+    else
+        echo "https://dd-agent-build-artifacts.s3.amazonaws.com/${key}"
+    fi
+}
+
 # main/ is always trusted, even off the default branch: a PR that doesn't touch the
 # recipe should reuse the canonical artifact instead of rebuilding it. branches/ is
 # trusted for local builds (never pushed anywhere) and for CI builds on the branch
