@@ -141,8 +141,8 @@ fi
 # compiler (#include_next <stdint.h> -> "No such file or directory"). Retarget
 # every absolute symlink to point INSIDE the sysroot, as a relative link, when
 # the target was actually harvested. Links to paths not harvested (X11, pmapi,
-# rsct, optional libs) are left as-is — they aren't needed to build the
-# toolchain. Idempotent: safe to re-run.
+# rsct, optional libs) aren't needed to build the toolchain and are deleted,
+# so no link can resolve against the host. Idempotent: safe to re-run.
 # --------------------------------------------------------------------------
 if [ -n "$SYSROOT" ] && [ -d "$SYSROOT" ]; then
     # AIX files/dirs carry restrictive perms (many mode 0600, read-only dirs)
@@ -152,15 +152,23 @@ if [ -n "$SYSROOT" ] && [ -d "$SYSROOT" ]; then
     chmod -R u+rwX "$SYSROOT" 2>/dev/null || true
 
     log "Normalizing absolute symlinks inside sysroot"
-    fixed=0
-    while IFS= read -r link; do
-        tgt="$(readlink "$link")"
-        case "$tgt" in
-            /*) newtgt="$SYSROOT$tgt"
-                if [ -e "$newtgt" ]; then ln -sfnr "$newtgt" "$link"; fixed=$((fixed+1)); fi ;;
-        esac
-    done < <(find "$SYSROOT" -type l 2>/dev/null)
-    log "Retargeted $fixed absolute symlink(s) into the sysroot"
+    # Repeat until stable: a link can target another absolute link that
+    # only resolves once retargeted itself.
+    total=0
+    fixed=1
+    while [ "$fixed" -gt 0 ]; do
+        fixed=0
+        while IFS= read -r link; do
+            tgt="$(readlink "$link")"
+            newtgt="$SYSROOT$tgt"
+            if [ -e "$newtgt" ]; then ln -sfnr "$newtgt" "$link"; fixed=$((fixed+1)); fi
+        done < <(find "$SYSROOT" -type l -lname '/*' 2>/dev/null)
+        total=$((total+fixed))
+    done
+    log "Retargeted $total absolute symlink(s) into the sysroot"
+
+    removed=$(find "$SYSROOT" \( -lname '/*' -o -xtype l \) -print -delete | wc -l)
+    log "Removed $removed symlink(s) to paths not harvested"
 
     # The linker only searches <sysroot>/usr/lib (and /lib), but on AIX the
     # real archives live in /usr/ccs/lib. Mirror them into /usr/lib as
@@ -178,6 +186,9 @@ if [ -n "$SYSROOT" ] && [ -d "$SYSROOT" ]; then
     else
         warn "No usr/ccs/lib in sysroot — libc.a etc. may be unresolved; see harvest notes."
     fi
+
+    leftover=$(find "$SYSROOT" \( -lname '/*' -o -xtype l \) -print)
+    [ -z "$leftover" ] || die "Absolute or dangling symlinks left in sysroot:"$'\n'"$leftover"
 fi
 
 # --------------------------------------------------------------------------
