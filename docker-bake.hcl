@@ -216,6 +216,12 @@ variable "CI" {
   default = ""
 }
 
+variable "AIX_TOOLCHAIN_REQUIRED" {
+  type = string
+  // Fail the build if the AIX toolchain can't be downloaded, instead of skipping it
+  default = ""
+}
+
 variable "PREVENT_CACHE" {
   type = string
   // When set in the environment, disable build-cache import so a poisoned cache can be rebuilt.
@@ -285,7 +291,7 @@ target "_fake_linux-local" {
 target "linux-amd64" {
   inherits = ["_fake_linux-local"]
   platforms  = ["linux/amd64"]
-  args       = args_amd64
+  args       = merge(args_amd64, { AIX_TOOLCHAIN_REQUIRED = AIX_TOOLCHAIN_REQUIRED })
 }
 
 // ARM64 architecture

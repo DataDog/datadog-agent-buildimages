@@ -100,6 +100,7 @@ build_linux_amd64:
   variables:
     IMAGE_VERSION: $IMAGE_VERSION_ROOT-amd64
     BAKE_TARGET: linux-amd64-ci$ECR_TEST_ONLY
+    AIX_TOOLCHAIN_REQUIRED: "1"
 
 build_rpm_x64:
   extends: [.medium_build, .x64]
