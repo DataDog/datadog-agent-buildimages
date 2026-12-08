@@ -36,7 +36,7 @@ set -euo pipefail
 BINUTILS_GIT_URL="${BINUTILS_GIT_URL:-https://github.com/chouquette/binutils-gdb.git}"
 BINUTILS_GIT_COMMIT="${BINUTILS_GIT_COMMIT:-29afa2f0f09c297f82223d040da8febf6b9c16fd}"
 GCC_GIT_URL="${GCC_GIT_URL:-https://github.com/chouquette/gcc.git}"
-GCC_GIT_COMMIT="${GCC_GIT_COMMIT:-5ed0953d6ab7164dc8a3fc8467f1771741fa6c1b}"
+GCC_GIT_COMMIT="${GCC_GIT_COMMIT:-f6e71c8dbc870468b5a41e162786bdb1079a4c3c}"
 
 # AIX release you target. Becomes the OS part of the target triplet.
 # Use the version of the AIX system your sysroot came from (e.g. 7.2.0.0,
