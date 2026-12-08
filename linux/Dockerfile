@@ -124,7 +124,7 @@ RUN --mount=type=bind,src=./linux/scripts/osxcross.sh,dst=/mnt/osxcross.sh cd /t
 
 FROM extraction_base AS aix_cross_builder
 # AIX cross-compiler (GCC targeting IBM AIX/PowerPC) fetched from MASS.
-# The archive contains compiler/ (binaries + target libs) and sysroot/ (AIX headers + libs).
+# The toolchain and the AIX sysroot are separate archives, both extracted into compiler/.
 ARG TARGETARCH
 ARG CTNG_ARCH
 RUN apt-get update -qy && apt-get install -y --no-install-recommends curl openssl \

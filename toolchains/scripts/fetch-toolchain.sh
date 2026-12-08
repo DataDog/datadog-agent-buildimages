@@ -17,18 +17,39 @@ fi
 KEY=$(toolchain_artifact_key "${HOST_ARCH}" "${TARGET_ARCH}" "${HASH}" "${CHANNEL}")
 TARBALL=$(mktemp)
 
+mass_fetch() {
+    local key="$1"
+    local out="$2"
+    local checksum_sri actual_sri
+    checksum_sri=$(curl --retry 10 -sSf "https://mass-read.us1.ddbuild.io/internal/v1/api/artifact/${key}" | grep -o '"checksum_sri":"[^"]*"' | cut -d'"' -f4)
+    curl --retry 10 -sSfL "https://mass-read.us1.ddbuild.io/internal/artifact/${key}" -o "${out}"
+    actual_sri="sha256-$(openssl dgst -sha256 -binary "${out}" | openssl base64 -A)"
+    [[ "${actual_sri}" == "${checksum_sri}" ]] || { echo "Checksum mismatch for ${key}: expected ${checksum_sri}, got ${actual_sri}" >&2; return 1; }
+}
+
 if [[ "${TARGET_ARCH}" == "aix" ]]; then
-    CHECKSUM_SRI=$(curl --retry 10 -sSf "https://mass-read.us1.ddbuild.io/internal/v1/api/artifact/${KEY}" | grep -o '"checksum_sri":"[^"]*"' | cut -d'"' -f4)
-    curl --retry 10 -sSfL "https://mass-read.us1.ddbuild.io/internal/artifact/${KEY}" -o "${TARBALL}"
-    ACTUAL_SRI="sha256-$(openssl dgst -sha256 -binary "${TARBALL}" | openssl base64 -A)"
-    [[ "${ACTUAL_SRI}" == "${CHECKSUM_SRI}" ]] || { echo "Checksum mismatch for ${KEY}: expected ${CHECKSUM_SRI}, got ${ACTUAL_SRI}" >&2; exit 1; }
-else
-    S3_BASE_URL="https://dd-agent-build-artifacts.s3.amazonaws.com"
-    CHECKSUM=$(curl --retry 10 -sSf "${S3_BASE_URL}/${KEY}.sha256")
-    CHECKSUM="${CHECKSUM#sha256:}"
-    curl --retry 10 -sSf "${S3_BASE_URL}/${KEY}" -o "${TARBALL}"
-    echo "${CHECKSUM}  ${TARBALL}" | sha256sum -c -
+    SYSROOT_TARBALL=$(mktemp)
+    mass_fetch "${KEY}" "${TARBALL}"
+    mass_fetch "$(aix_sysroot_artifact_key "${KEY}")" "${SYSROOT_TARBALL}"
+
+    mkdir -p "${DEST}"
+    tar xf "${TARBALL}" -C "${DEST}"
+    tar xf "${SYSROOT_TARBALL}" -C "${DEST}"
+    rm "${TARBALL}" "${SYSROOT_TARBALL}"
+
+    # include-fixed isn't shipped since it's derived from the sysroot headers.
+    COMPILER_DIR=$(cd "${DEST}/compiler" && pwd)
+    MKHEADERS=$(find "${COMPILER_DIR}/libexec/gcc" -path '*/install-tools/mkheaders' -print -quit)
+    [[ -n "${MKHEADERS}" ]] || { echo "mkheaders not found in ${COMPILER_DIR}" >&2; exit 1; }
+    "${MKHEADERS}" "${COMPILER_DIR}"
+    exit 0
 fi
+
+S3_BASE_URL="https://dd-agent-build-artifacts.s3.amazonaws.com"
+CHECKSUM=$(curl --retry 10 -sSf "${S3_BASE_URL}/${KEY}.sha256")
+CHECKSUM="${CHECKSUM#sha256:}"
+curl --retry 10 -sSf "${S3_BASE_URL}/${KEY}" -o "${TARBALL}"
+echo "${CHECKSUM}  ${TARBALL}" | sha256sum -c -
 
 mkdir -p "${DEST}"
 tar xf "${TARBALL}" -C "${DEST}"

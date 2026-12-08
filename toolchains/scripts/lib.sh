@@ -49,6 +49,11 @@ toolchain_artifact_key() {
     echo "toolchains/${channel}/${hash}/${host_arch}/${triplet}-gcc.tar.xz"
 }
 
+aix_sysroot_artifact_key() {
+    local toolchain_key="$1"
+    echo "${toolchain_key%/*}/$(toolchain_triplet aix)-sysroot.tar.xz"
+}
+
 resolve_toolchain_hash() {
     local host_arch="$1"
     local target_arch="$2"
