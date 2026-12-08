@@ -34,9 +34,9 @@ set -euo pipefail
 # GCC stays on 13.x to match the GCC 13 runtime (libstdc++, libgcc) that IBM's
 # AIX Toolbox installs on the target machines.
 BINUTILS_GIT_URL="${BINUTILS_GIT_URL:-https://github.com/chouquette/binutils-gdb.git}"
-BINUTILS_GIT_REF="${BINUTILS_GIT_REF:-datadog-aix-binutils-2.47-2}"
+BINUTILS_GIT_COMMIT="${BINUTILS_GIT_COMMIT:-29afa2f0f09c297f82223d040da8febf6b9c16fd}"
 GCC_GIT_URL="${GCC_GIT_URL:-https://github.com/chouquette/gcc.git}"
-GCC_GIT_REF="${GCC_GIT_REF:-datadog-aix-gcc-13.5.0-1}"
+GCC_GIT_COMMIT="${GCC_GIT_COMMIT:-5ed0953d6ab7164dc8a3fc8467f1771741fa6c1b}"
 
 # AIX release you target. Becomes the OS part of the target triplet.
 # Use the version of the AIX system your sysroot came from (e.g. 7.2.0.0,
@@ -72,8 +72,8 @@ Options:
                         (all-gcc) build.
   --prefix PATH         Install prefix          (default: $PREFIX)
   --aix-version V       AIX version for triplet (default: $AIX_VERSION)
-  --binutils-ref REF    binutils git tag/branch (default: $BINUTILS_GIT_REF)
-  --gcc-ref REF         GCC git tag/branch      (default: $GCC_GIT_REF)
+  --binutils-commit SHA binutils git commit     (default: $BINUTILS_GIT_COMMIT)
+  --gcc-commit SHA      GCC git commit          (default: $GCC_GIT_COMMIT)
   --jobs N              Parallel make jobs       (default: $JOBS)
   -h, --help            Show this help
 
@@ -88,8 +88,8 @@ while [ $# -gt 0 ]; do
         --sysroot)          SYSROOT="$2"; shift 2 ;;
         --prefix)           PREFIX="$2"; shift 2 ;;
         --aix-version)      AIX_VERSION="$2"; TARGET="powerpc-ibm-aix${AIX_VERSION}"; shift 2 ;;
-        --binutils-ref)     BINUTILS_GIT_REF="$2"; shift 2 ;;
-        --gcc-ref)          GCC_GIT_REF="$2"; shift 2 ;;
+        --binutils-commit)  BINUTILS_GIT_COMMIT="$2"; shift 2 ;;
+        --gcc-commit)       GCC_GIT_COMMIT="$2"; shift 2 ;;
         --jobs)             JOBS="$2"; shift 2 ;;
         -h|--help)          usage; exit 0 ;;
         *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
@@ -195,21 +195,24 @@ fi
 # 1. Fetch sources
 # --------------------------------------------------------------------------
 clone() {
-    local url="$1" ref="$2" dir="$3"
+    local url="$1" commit="$2" dir="$3"
     if [ -d "$dir/.git" ]; then
         log "Already cloned: $(basename "$dir")"
         return 0
     fi
-    log "Cloning $url ($ref)"
+    log "Cloning $url ($commit)"
     rm -rf "$dir.part"
-    git clone --quiet --depth 1 --branch "$ref" "$url" "$dir.part" || die "Clone failed: $url ($ref)"
+    git init --quiet "$dir.part" \
+        && git -C "$dir.part" fetch --quiet --depth 1 "$url" "$commit" \
+        && git -C "$dir.part" checkout --quiet FETCH_HEAD \
+        || die "Clone failed: $url ($commit)"
     mv "$dir.part" "$dir"
 }
 
 BINUTILS_SRC="$SRC_DIR/binutils"
 GCC_SRC="$SRC_DIR/gcc"
-clone "$BINUTILS_GIT_URL" "$BINUTILS_GIT_REF" "$BINUTILS_SRC"
-clone "$GCC_GIT_URL"      "$GCC_GIT_REF"      "$GCC_SRC"
+clone "$BINUTILS_GIT_URL" "$BINUTILS_GIT_COMMIT" "$BINUTILS_SRC"
+clone "$GCC_GIT_URL"      "$GCC_GIT_COMMIT"      "$GCC_SRC"
 
 # GCC prerequisites (GMP/MPFR/MPC/ISL) — downloaded and built in-tree, so we
 # don't depend on system copies.

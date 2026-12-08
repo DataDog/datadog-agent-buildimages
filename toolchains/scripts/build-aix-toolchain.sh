@@ -31,8 +31,8 @@ BINUTILS_GIT_URL="${BINUTILS_GIT_URL}" GCC_GIT_URL="${GCC_GIT_URL}" \
     --sysroot "${SYSROOT_DIR}" \
     --prefix "${PREFIX}" \
     --aix-version "${AIX_VERSION}" \
-    --binutils-ref "${BINUTILS_GIT_REF}" \
-    --gcc-ref "${GCC_GIT_REF}"
+    --binutils-commit "${BINUTILS_GIT_COMMIT}" \
+    --gcc-commit "${GCC_GIT_COMMIT}"
 
 # linux/scripts/aix-cross.sh expects the archive to contain compiler/ and
 # sysroot/ at the top level.

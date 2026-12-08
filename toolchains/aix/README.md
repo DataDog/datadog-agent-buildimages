@@ -22,15 +22,16 @@ fixes live in forks, in branches that are also used to upstream them:
     This is what we build.
   - `chouquette/datadog-patchset`: on top of upstream `master`.
 
-The build uses tags cut from those branches, named
-`datadog-aix-<gcc|binutils>-<upstream version>-<revision>`.
+Each fix also gets a dedicated branch on top of upstream `master`, to send it
+upstream.
+
+The build pins commits from those branches.
 
 ## Updating
 
 1. Rebase the relevant fork branch on the new upstream baseline and fix
    conflicts.
-2. Push a new tag, bumping the revision for patch-only changes.
-3. Update the matching `*_GIT_REF` in `aix-version.env`.
+2. Update the matching `*_GIT_COMMIT` in `aix-version.env`.
 
 ## Sysroot
 
