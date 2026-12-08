@@ -133,7 +133,7 @@ RUN --mount=type=bind,src=./toolchains,dst=/toolchains \
     mkdir -p /opt/aix-cross && \
     if [ "${TARGETARCH}" = "amd64" ]; then \
         /toolchains/scripts/fetch-toolchain.sh "${CTNG_ARCH}" aix /opt/aix-cross \
-            || echo "WARNING: could not fetch the AIX cross-compiler from MASS (outside of DD internal network?); continuing without it" >&2; \
+            || { rm -rf /opt/aix-cross/*; echo "WARNING: could not fetch the AIX cross-compiler from MASS (outside of DD internal network?); continuing without it" >&2; }; \
     fi
 RUN --mount=type=bind,src=./linux/scripts/aix-cross.sh,dst=/mnt/aix-cross.sh /mnt/aix-cross.sh
 
