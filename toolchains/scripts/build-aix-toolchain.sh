@@ -12,6 +12,7 @@ echo "Building AIX cross-compiler in ${WORKDIR}"
 
 SYSROOT_TARBALL="${WORKDIR}/aix-sysroot.tar.gz"
 curl --retry 10 -fL "${AIX_SYSROOT_URL}" -o "${SYSROOT_TARBALL}"
+echo "${AIX_SYSROOT_SHA256}  ${SYSROOT_TARBALL}" | sha256sum -c -
 
 # Resolve the sysroot root ourselves (rather than relying on build-aix-cross.sh's
 # own auto-locate) so we know exactly which directory to package alongside the
