@@ -135,7 +135,7 @@ RUN --mount=type=bind,src=./toolchains,dst=/toolchains \
     if [ "${TARGETARCH}" = "amd64" ]; then \
         /toolchains/scripts/fetch-toolchain.sh "${CTNG_ARCH}" aix /opt/aix-cross || { \
             rc=$?; \
-            if [ "${rc}" -ne 2 ] || [ -n "${AIX_TOOLCHAIN_REQUIRED}" ]; then exit "${rc}"; fi; \
+            if [ "${rc}" -ne 3 ] || [ -n "${AIX_TOOLCHAIN_REQUIRED}" ]; then exit "${rc}"; fi; \
             echo "WARNING: could not download the AIX cross-compiler from MASS (outside of DD internal network?); continuing without it" >&2; \
         }; \
     fi
