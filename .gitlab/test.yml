@@ -112,25 +112,12 @@ notify_datadog_agent_pr_final_images_pending:
   before_script: *octo_sts_token_acquire_pr_update
   script:
     - source .gitlab/scripts/setup-go-update-env.sh
-    # The datadog-agent PR can open after this job starts. Retry every 2 minutes for up to 30 minutes.
-    - |
-      for attempt in $(seq 1 15); do
-        if output=$(dda run update agent-build-images "v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}" --notify-pending 2>&1); then
-          echo "$output"
-          exit 0
-        fi
-        echo "$output"
-        grep -q "No open PR found" <<< "$output" || exit 1
-        if [ "$attempt" -lt 15 ]; then
-          echo "Attempt ${attempt}/15: datadog-agent PR is not open yet. Retrying in 2 minutes."
-          sleep 120
-        fi
-      done
-      exit 1
+    - dda run update agent-build-images "v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}" --notify-pending
   after_script: *octo_sts_token_revoke
 
 update_datadog_agent_pr_with_final_images:
   stage: test
+  timeout: 40m
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
