@@ -11,21 +11,13 @@ if [ ! -d /opt/aix-cross/compiler/bin ]; then
     exit 0
 fi
 
-# Thin wrapper scripts in bin/ call the real compiler drivers with --sysroot
-# so the toolchain is relocatable regardless of where the sysroot was during
-# the build. Other tools (ar, as, ld, ...) don't accept --sysroot, so they
+# The compiler finds its sysroot relative to its own location, so the tools
 # are only symlinked.
 mkdir -p /opt/aix-cross/bin
 for tool in /opt/aix-cross/compiler/bin/powerpc-ibm-aix*; do
-    name="$(basename "$tool")"
-    case "$name" in
-        *-gcc|*-gcc-*|*-g++|*-cpp)
-            printf '#!/bin/sh\nexec "%s" --sysroot=/opt/aix-cross/sysroot "$@"\n' "$tool" \
-                > "/opt/aix-cross/bin/$name"
-            chmod +x "/opt/aix-cross/bin/$name"
-            ;;
-        *)
-            ln -s "$tool" "/opt/aix-cross/bin/$name"
-            ;;
-    esac
+    ln -s "$tool" "/opt/aix-cross/bin/$(basename "$tool")"
 done
+
+# Kept for users still passing --sysroot=/opt/aix-cross/sysroot.
+sysroot=(/opt/aix-cross/compiler/powerpc-ibm-aix*/sysroot)
+ln -s "${sysroot[0]#/opt/aix-cross/}" /opt/aix-cross/sysroot

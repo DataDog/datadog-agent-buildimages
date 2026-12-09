@@ -16,19 +16,26 @@ KEY=$(toolchain_artifact_key "${TOOLCHAIN_HOST_ARCH}" "${TOOLCHAIN_TARGET_ARCH}"
 TRIPLET=$(toolchain_triplet "${TOOLCHAIN_TARGET_ARCH}")
 ARCHIVE="${CI_PROJECT_DIR}/${TRIPLET}-gcc.tar.xz"
 
-# The archive embeds the licensed AIX sysroot, so it goes to MASS (internal-only)
-# instead of the public bucket below.
-if [[ "${TOOLCHAIN_TARGET_ARCH}" == "aix" ]]; then
-    MASS_PATH="${KEY%/*}/"
-    if OUTPUT=$(adms mass upload "${ARCHIVE}" --path "${MASS_PATH}" 2>&1); then
+mass_upload() {
+    local key="$1"
+    local archive="$2"
+    if OUTPUT=$(adms mass upload "${archive}" --path "${key%/*}/" 2>&1); then
         echo "${OUTPUT}"
     elif echo "${OUTPUT}" | grep -q "code = AlreadyExists"; then
-        echo "Already published concurrently by another pipeline, nothing to do: ${KEY}"
+        echo "Already published concurrently by another pipeline, nothing to do: ${key}"
     else
         echo "${OUTPUT}" >&2
-        exit 1
+        return 1
     fi
-    echo "Toolchain published: https://mass-read.us1.ddbuild.io/internal/artifact/${KEY}"
+    echo "Published: https://mass-read.us1.ddbuild.io/internal/artifact/${key}"
+}
+
+# The licensed AIX sysroot ships as its own archive. Both stay on MASS
+# (internal-only) instead of the public bucket below. The toolchain archive is
+# what marks the recipe as published, so it's uploaded last.
+if [[ "${TOOLCHAIN_TARGET_ARCH}" == "aix" ]]; then
+    mass_upload "$(aix_sysroot_artifact_key "${KEY}")" "${CI_PROJECT_DIR}/${TRIPLET}-sysroot.tar.xz"
+    mass_upload "${KEY}" "${ARCHIVE}"
     exit 0
 fi
 

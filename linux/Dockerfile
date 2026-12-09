@@ -124,7 +124,7 @@ RUN --mount=type=bind,src=./linux/scripts/osxcross.sh,dst=/mnt/osxcross.sh cd /t
 
 FROM extraction_base AS aix_cross_builder
 # AIX cross-compiler (GCC targeting IBM AIX/PowerPC) fetched from MASS.
-# The archive contains compiler/ (binaries + target libs) and sysroot/ (AIX headers + libs).
+# The toolchain and the AIX sysroot are separate archives, both extracted into compiler/.
 ARG TARGETARCH
 ARG CTNG_ARCH
 RUN apt-get update -qy && apt-get install -y --no-install-recommends curl openssl \
@@ -133,7 +133,7 @@ RUN --mount=type=bind,src=./toolchains,dst=/toolchains \
     mkdir -p /opt/aix-cross && \
     if [ "${TARGETARCH}" = "amd64" ]; then \
         /toolchains/scripts/fetch-toolchain.sh "${CTNG_ARCH}" aix /opt/aix-cross \
-            || echo "WARNING: could not fetch the AIX cross-compiler from MASS (outside of DD internal network?); continuing without it" >&2; \
+            || { rm -rf /opt/aix-cross/*; echo "WARNING: could not fetch the AIX cross-compiler from MASS (outside of DD internal network?); continuing without it" >&2; }; \
     fi
 RUN --mount=type=bind,src=./linux/scripts/aix-cross.sh,dst=/mnt/aix-cross.sh /mnt/aix-cross.sh
 

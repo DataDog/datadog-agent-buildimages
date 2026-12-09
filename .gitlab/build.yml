@@ -94,6 +94,9 @@ build_linux_amd64:
     - job: build_toolchain_x86_64_cross_aarch64
       artifacts: false
       optional: true
+    - job: build_toolchain_x86_64_cross_aix
+      artifacts: false
+      optional: true
   variables:
     IMAGE_VERSION: $IMAGE_VERSION_ROOT-amd64
     BAKE_TARGET: linux-amd64-ci$ECR_TEST_ONLY
