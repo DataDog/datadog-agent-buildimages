@@ -40,14 +40,10 @@ if [[ "${TARGET_ARCH}" == "aix" ]]; then
     rm "${TARBALL}" "${SYSROOT_TARBALL}"
 
     # include-fixed isn't shipped since it's derived from the sysroot headers.
-    COMPILER_DIR=$(cd "${DEST}/compiler" && pwd -P)
+    COMPILER_DIR=$(cd "${DEST}/compiler" && pwd)
     MKHEADERS=$(find "${COMPILER_DIR}/libexec/gcc" -path '*/install-tools/mkheaders' -print -quit)
     [[ -n "${MKHEADERS}" ]] || { echo "mkheaders not found in ${COMPILER_DIR}" >&2; exit 1; }
-    "${MKHEADERS}" "${COMPILER_DIR}"
-
-    # Go's linker looks up the AIX startup files this way, without --sysroot.
-    CRT0=$("${COMPILER_DIR}/bin/$(toolchain_triplet aix)-gcc" -maix64 -print-file-name=crt0_64.o)
-    [[ "${CRT0}" == "${COMPILER_DIR}"/* && -f "${CRT0}" ]] || { echo "crt0_64.o not found in the sysroot: ${CRT0}" >&2; exit 1; }
+    CONFIG_SHELL=/bin/sh "${MKHEADERS}" "${COMPILER_DIR}"
     exit 0
 fi
 

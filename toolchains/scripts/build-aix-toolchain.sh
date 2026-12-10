@@ -53,7 +53,7 @@ if grep -qF "${PREFIX}" "${MKHEADERS_CONF}"; then
 fi
 
 cp -a "${INCLUDE_FIXED}" "${WORKDIR}/include-fixed-build"
-"${MKHEADERS}" "${PREFIX}"
+CONFIG_SHELL=/bin/sh "${MKHEADERS}" "${PREFIX}"
 diff -r -x README "${WORKDIR}/include-fixed-build" "${INCLUDE_FIXED}"
 
 # The sysroot and include-fixed are proprietary, so they are split from the
@@ -66,3 +66,13 @@ find "${INCLUDE_FIXED}" -mindepth 1 -delete
 
 tar cJf "${CI_PROJECT_DIR}/${TRIPLET}-gcc.tar.xz" -C "${WORKDIR}" compiler
 tar cJf "${CI_PROJECT_DIR}/${TRIPLET}-sysroot.tar.xz" -C "${SYSROOT_PACKAGE_DIR}" compiler
+
+mkdir -p "${WORKDIR}/verify"
+VERIFY_DIR=$(cd "${WORKDIR}/verify" && pwd -P)
+tar xf "${CI_PROJECT_DIR}/${TRIPLET}-gcc.tar.xz" -C "${VERIFY_DIR}"
+tar xf "${CI_PROJECT_DIR}/${TRIPLET}-sysroot.tar.xz" -C "${VERIFY_DIR}"
+CONFIG_SHELL=/bin/sh "${VERIFY_DIR}/compiler/libexec/gcc/${TRIPLET}/${GCC_VERSION}/install-tools/mkheaders" "${VERIFY_DIR}/compiler"
+
+# Go's linker looks up the AIX startup files this way, without --sysroot.
+CRT0=$("${VERIFY_DIR}/compiler/bin/${TRIPLET}-gcc" -maix64 -print-file-name=crt0_64.o)
+[[ "${CRT0}" == "${VERIFY_DIR}/compiler/"* && -f "${CRT0}" ]] || { echo "crt0_64.o not found in the sysroot: ${CRT0}" >&2; exit 1; }
