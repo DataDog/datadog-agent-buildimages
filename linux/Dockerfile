@@ -127,13 +127,17 @@ FROM extraction_base AS aix_cross_builder
 # The toolchain and the AIX sysroot are separate archives, both extracted into compiler/.
 ARG TARGETARCH
 ARG CTNG_ARCH
+ARG AIX_TOOLCHAIN_REQUIRED
 RUN apt-get update -qy && apt-get install -y --no-install-recommends curl openssl \
     && rm -rf /var/lib/apt/lists/*
 RUN --mount=type=bind,src=./toolchains,dst=/toolchains \
     mkdir -p /opt/aix-cross && \
     if [ "${TARGETARCH}" = "amd64" ]; then \
-        /toolchains/scripts/fetch-toolchain.sh "${CTNG_ARCH}" aix /opt/aix-cross \
-            || { rm -rf /opt/aix-cross/*; echo "WARNING: could not fetch the AIX cross-compiler from MASS (outside of DD internal network?); continuing without it" >&2; }; \
+        /toolchains/scripts/fetch-toolchain.sh "${CTNG_ARCH}" aix /opt/aix-cross || { \
+            rc=$?; \
+            if [ "${rc}" -ne 3 ] || [ -n "${AIX_TOOLCHAIN_REQUIRED}" ]; then exit "${rc}"; fi; \
+            echo "WARNING: could not download the AIX cross-compiler from MASS (outside of DD internal network?); continuing without it" >&2; \
+        }; \
     fi
 RUN --mount=type=bind,src=./linux/scripts/aix-cross.sh,dst=/mnt/aix-cross.sh /mnt/aix-cross.sh
 
