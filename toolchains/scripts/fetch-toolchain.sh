@@ -36,12 +36,6 @@ if [[ "${TARGET_ARCH}" == "aix" ]]; then
     tar xf "${TARBALL}" -C "${DEST}"
     tar xf "${SYSROOT_TARBALL}" -C "${DEST}"
     rm "${TARBALL}" "${SYSROOT_TARBALL}"
-
-    # include-fixed isn't shipped since it's derived from the sysroot headers.
-    COMPILER_DIR=$(cd "${DEST}/compiler" && pwd)
-    MKHEADERS=$(find "${COMPILER_DIR}/libexec/gcc" -path '*/install-tools/mkheaders' -print -quit)
-    [[ -n "${MKHEADERS}" ]] || { echo "mkheaders not found in ${COMPILER_DIR}" >&2; exit 1; }
-    "${MKHEADERS}" "${COMPILER_DIR}"
     exit 0
 fi
 
