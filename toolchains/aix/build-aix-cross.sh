@@ -34,9 +34,9 @@ set -euo pipefail
 # GCC stays on 13.x to match the GCC 13 runtime (libstdc++, libgcc) that IBM's
 # AIX Toolbox installs on the target machines.
 BINUTILS_GIT_URL="${BINUTILS_GIT_URL:-https://github.com/chouquette/binutils-gdb.git}"
-BINUTILS_GIT_COMMIT="${BINUTILS_GIT_COMMIT:-e299dd7f8f289bef8c33650fe0377de962dba4da}"
+BINUTILS_GIT_COMMIT="${BINUTILS_GIT_COMMIT:-e5ace15fb88815338e9478ec235f459a58af51f7}"
 GCC_GIT_URL="${GCC_GIT_URL:-https://github.com/chouquette/gcc.git}"
-GCC_GIT_COMMIT="${GCC_GIT_COMMIT:-f6e71c8dbc870468b5a41e162786bdb1079a4c3c}"
+GCC_GIT_COMMIT="${GCC_GIT_COMMIT:-bb9265ed8f75f88beebfb01f6657d5b49ebeb2a1}"
 
 # AIX release you target. Becomes the OS part of the target triplet.
 # Use the version of the AIX system your sysroot came from (e.g. 7.2.0.0,
@@ -361,7 +361,8 @@ if [ ! -e "$SYSROOT/usr/lib/libc.a" ]; then
 fi
 
 log "Configuring GCC for $TARGET with sysroot $SYSROOT"
-gcc_configure --with-sysroot="$SYSROOT"
+gcc_configure --with-sysroot="$SYSROOT" \
+    LDFLAGS_FOR_TARGET="-Wl,-blibpath:/usr/lib:/lib"
 
 log "Building all-gcc"
 make -C "$GCC_BUILD" -j"$JOBS" all-gcc
@@ -412,6 +413,8 @@ make -C "$GCC_BUILD" install
 # Correct the shared libgcc in the INSTALLED tree too (install copies the raw,
 # import-first .so.1 and omits libgcc_s.a).
 fix_libgcc_s "$PREFIX/$TARGET/lib"
+
+find "$PREFIX" -path "$SYSROOT" -prune -o -name '*.la' -print -exec rm -f {} +
 
 cat <<EOF
 
