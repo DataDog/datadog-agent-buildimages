@@ -1,18 +1,6 @@
 ---
-# wait for all the images to be built before pushing their IDs to datadog-agent
-.wait_for_ci_images: &wait_for_ci_images
-  - job: build_btf_gen
-  - job: build_docker_x64
-  - job: build_docker_arm64
-  - job: build_gitlab_agent_deploy
-  - job: build_multiarch_linux
-  - job: build_rpm_x64
-  - job: build_rpm_arm64
-  - job: build_rpm_armhf
-  - job: build_windows_ltsc2022_x64
-    optional: true
-  - job: build_windows_ltsc2025_x64
-    optional: true
+# The pipeline's images are not built yet. Any released image with Python and dd-octo-sts works.
+.go_update_job_image: &go_update_job_image registry.ddbuild.io/ci/datadog-agent-buildimages/linux:v152304741-28872584
 
 # Get a restricted-permissions token for datadog-agent repository
 .octo_sts_token_acquire: &octo_sts_token_acquire
@@ -101,8 +89,7 @@ notify_datadog_agent_pr_final_images_pending:
     - if: $CI_COMMIT_BRANCH =~ /^[0-9]+\.[0-9]+\.x$/
       when: always
   tags: ["arch:amd64"]
-  # The pipeline's images are not built yet. Any released image with Python and dd-octo-sts works.
-  image: registry.ddbuild.io/ci/datadog-agent-buildimages/linux:v152304741-28872584
+  image: *go_update_job_image
   needs: []
   dependencies: []
   allow_failure: true
@@ -130,9 +117,22 @@ update_datadog_agent_pr_with_final_images:
     - if: $CI_COMMIT_BRANCH =~ /^[0-9]+\.[0-9]+\.x$/
       when: always
   tags: ["arch:amd64"]
-  image: registry.ddbuild.io/ci/datadog-agent-buildimages/linux$ECR_TEST_ONLY:v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}
+  image: *go_update_job_image
   dependencies: []
-  needs: *wait_for_ci_images
+  # wait for all the images to be built before pushing their IDs to datadog-agent
+  needs:
+    - job: build_btf_gen
+    - job: build_docker_x64
+    - job: build_docker_arm64
+    - job: build_gitlab_agent_deploy
+    - job: build_multiarch_linux
+    - job: build_rpm_x64
+    - job: build_rpm_arm64
+    - job: build_rpm_armhf
+    - job: build_windows_ltsc2022_x64
+      optional: true
+    - job: build_windows_ltsc2025_x64
+      optional: true
   id_tokens:
     DDOCTOSTS_ID_TOKEN:
       aud: dd-octo-sts
@@ -159,10 +159,10 @@ update_datadog_agent_pr_with_test_images:
       when: never
     - !reference [.on_push]
   tags: ["arch:amd64"]
-  # TODO: This is not great, we probably should not rely on _test_only images but as we don't push a `latest` tag for validated images we don't really have a choice.
-  image: registry.ddbuild.io/ci/datadog-agent-buildimages/linux$ECR_TEST_ONLY:v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}
+  image: *go_update_job_image
+  # Start right away so the datadog-agent PR is opened as early as possible.
+  needs: []
   dependencies: [] # do not download artifacts from other jobs
-  needs: *wait_for_ci_images
   variables:
     BRANCH: buildimages/$CI_COMMIT_BRANCH
     IMAGES_ID: v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}
