@@ -88,12 +88,13 @@ trigger_tests:
 notify_datadog_agent_pr_final_images_pending:
   # Later stage so build jobs do not wait for it; needs: [] starts it at pipeline start.
   stage: test
+  timeout: 35m
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_COMMIT_AUTHOR !~ /^dd-octo-sts\[bot\]/
       when: never
-    - if: $CI_COMMIT_TITLE !~ /^Update Go version to [0-9]+\.[0-9]+\.[0-9]+( \(#[0-9]+\))?$/
+    - if: $CI_COMMIT_TITLE !~ /^(\[Backport [0-9]+\.[0-9]+\.x\] )?Update Go version to [0-9]+\.[0-9]+\.[0-9]+( \(#[0-9]+\))?$/
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: always
@@ -116,12 +117,13 @@ notify_datadog_agent_pr_final_images_pending:
 
 update_datadog_agent_pr_with_final_images:
   stage: test
+  timeout: 40m
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - if: $CI_COMMIT_AUTHOR !~ /^dd-octo-sts\[bot\]/
       when: never
-    - if: $CI_COMMIT_TITLE !~ /^Update Go version to [0-9]+\.[0-9]+\.[0-9]+( \(#[0-9]+\))?$/
+    - if: $CI_COMMIT_TITLE !~ /^(\[Backport [0-9]+\.[0-9]+\.x\] )?Update Go version to [0-9]+\.[0-9]+\.[0-9]+( \(#[0-9]+\))?$/
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: always

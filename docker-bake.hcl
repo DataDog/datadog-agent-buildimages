@@ -13,7 +13,7 @@ variable "versions" {
     PY3_VERSION         = "3.12.6"
     CONDA_VERSION       = "4.9.2-7"
     BAZELISK_VERSION    = "1.30.0"
-    DDA_VERSION         = "v0.40.0"
+    DDA_VERSION         = "v0.41.0"
     CMAKE_VERSION       = "3.30.2"
     RUST_VERSION        = "1.91.0"
     RUBY_VERSION        = "2.7.2"

@@ -7,6 +7,7 @@ import base64
 import os
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -126,7 +127,7 @@ def cmd(
     resolved_branch = branch or _resolve_pr_branch_from_merge_sha(token=token, merge_sha=merge_sha)
     app.display_info(f"Post-merge target branch: {resolved_branch}")
     if notify_pending:
-        pr_number = _resolve_pr_number(token=token, branch=resolved_branch)
+        pr_number = _wait_for_open_pr(app=app, token=token, branch=resolved_branch)
         app.display_info(f"Posting pending comment on PR #{pr_number}...")
         _post_pr_comment(
             token=token,
@@ -213,6 +214,10 @@ def _update_pr_with_final_image_tags(
     then append a signed commit via createCommitOnBranch, edit the PR body, post a
     bot comment.
     """
+    # Wait for the PR before pushing, so a missing PR fails with nothing pushed.
+    pr_number = _wait_for_open_pr(app=app, token=token, branch=branch)
+    app.display_info(f"PR #{pr_number}")
+
     with tempfile.TemporaryDirectory(prefix="datadog-agent-sparse-") as tmp:
         repo_dir = Path(tmp) / "datadog-agent"
         app.display_info(f"Cloning {REPO_NAME} at {branch} (sparse)...")
@@ -296,10 +301,6 @@ def _update_pr_with_final_image_tags(
     )
     app.display_info(f"Commit appended: {commit_url}")
 
-    app.display_info(f"Resolving open PR for {branch}...")
-    pr_number = _resolve_pr_number(token=token, branch=branch)
-    app.display_info(f"PR #{pr_number}")
-
     app.display_info(f"Updating PR body (replace {old_tag} -> {images_id})...")
     _update_pr_body(
         token=token, pr_number=pr_number, old_tag=old_tag, new_tag=images_id,
@@ -374,6 +375,22 @@ def _resolve_pr_number(*, token: str, branch: str) -> int:
     if not prs:
         raise RuntimeError(f"No open PR found on branch {branch}")
     return prs[0]["number"]
+
+
+def _wait_for_open_pr(*, app: Application, token: str, branch: str) -> int:
+    """
+    Return the open PR number on `branch`. The PR can open after the post-merge
+    pipeline starts, so retry every 2 minutes for up to 30 minutes.
+    """
+    attempts = 15
+    for attempt in range(1, attempts + 1):
+        try:
+            return _resolve_pr_number(token=token, branch=branch)
+        except RuntimeError:
+            if attempt == attempts:
+                raise
+            app.display_info(f"Attempt {attempt}/{attempts}: no open PR on {branch} yet. Retrying in 2 minutes.")
+            time.sleep(120)
 
 
 def _update_pr_body(

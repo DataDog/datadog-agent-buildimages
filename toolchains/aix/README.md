@@ -42,14 +42,12 @@ sysroot is stored on MASS (`AIX_SYSROOT_URL`). See the end of
 The build publishes two archives, both to MASS only:
 
 - `<triplet>-gcc.tar.xz`: the toolchain, without any AIX content.
-- `<triplet>-sysroot.tar.xz`: the sysroot, at `compiler/<triplet>/sysroot`.
+- `<triplet>-sysroot.tar.xz`: the sysroot, at `compiler/<triplet>/sysroot`,
+  and GCC's `include-fixed` headers, at
+  `compiler/lib/gcc/<triplet>/<gcc version>/include-fixed`. They're derived
+  from the AIX headers, so they're shipped only in this archive.
 
-GCC and binutils find the sysroot relative to their own location, so no
-`--sysroot` flag is needed. To use the toolchain:
-
-1. Extract both archives in the same directory.
-2. Run `compiler/libexec/gcc/<triplet>/<gcc version>/install-tools/mkheaders <absolute path to compiler>`.
-   This generates GCC's `include-fixed` headers from the sysroot. They're
-   derived from the AIX headers, so they aren't shipped with the toolchain.
-
-`toolchains/scripts/fetch-toolchain.sh` does both.
+To use the toolchain, extract both archives in the same directory. GCC and
+binutils find the sysroot and `include-fixed` relative to their own location,
+so no `--sysroot` flag is needed. `toolchains/scripts/fetch-toolchain.sh` does
+this.
