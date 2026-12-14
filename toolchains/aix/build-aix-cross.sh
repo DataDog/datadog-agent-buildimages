@@ -36,7 +36,7 @@ set -euo pipefail
 BINUTILS_GIT_URL="${BINUTILS_GIT_URL:-https://github.com/chouquette/binutils-gdb.git}"
 BINUTILS_GIT_COMMIT="${BINUTILS_GIT_COMMIT:-de4799cd991e7a09da86a7372c54c1ec88af0fec}"
 GCC_GIT_URL="${GCC_GIT_URL:-https://github.com/chouquette/gcc.git}"
-GCC_GIT_COMMIT="${GCC_GIT_COMMIT:-18767a800746366d2cf48b634642af98ac7ec4c2}"
+GCC_GIT_COMMIT="${GCC_GIT_COMMIT:-35b62e4e265a9a1e14d798d914143a8dfd38e047}"
 
 # AIX release you target. Becomes the OS part of the target triplet.
 # Use the version of the AIX system your sysroot came from (e.g. 7.2.0.0,
@@ -304,8 +304,8 @@ gcc_configure() {
 #    ABSOLUTE to .___memmove64 — a symbol that exists ONLY in the shared libc
 #    (no static archive member defines it), so -bnortl fails with "undefined
 #    .___memmove64". svr4's runtime linking imports it at load time instead.
-#    Deployment: libgcc_s.so.1 / libstdc++.so.6 must be present on the AIX
-#    target at runtime (they are inside libgcc_s.a / libstdc++.a).
+#    Deployment: libgcc_s.a / libstdc++.a must be present on the AIX target
+#    at runtime.
 #
 #  * libgomp/libitm/libvtv/libsanitizer/libquadmath disabled (not needed for a
 #    C/C++ toolchain; each would need its own single-arch t-aix patch).
@@ -368,51 +368,9 @@ log "Building all-gcc"
 make -C "$GCC_BUILD" -j"$JOBS" all-gcc
 make -C "$GCC_BUILD" install-gcc
 
-# Post-process the svr4 shared libgcc archive in DIR (must contain
-# libgcc_s.so.1), fixing three things that otherwise break a Linux-hosted cross
-# link against this AIX shared libgcc:
-#   1. member order — the t-slibgcc-aix rule archives "shr.imp shr.o" (text
-#      import file first), but GCC's collect2 (collect2-aix.cc) only inspects
-#      the FIRST member and needs a real XCOFF object there, else ldopen fails
-#      -> "cannot open as COFF file". Put shr.o first.
-#   2. bit-width marker — for a single-arch 64-bit build multilib_dir is ".", so
-#      the rule's `case ... in *64*)` misses and writes "# 32" into the import
-#      file though shr.o is 64-bit XCOFF. Correct it to "# 64".
-#   3. missing archive — svr4 emits only libgcc_s.so.1 (+ .so symlink), but AIX
-#      `ld -lgcc_s` searches for libgcc_s.a. Provide it as the same corrected
-#      archive; its import file's `#!` line points the loader at libgcc_s.so.1.
-fix_libgcc_s() {
-    local dir="$1" ar="$PREFIX/bin/${TARGET}-ar" so="$1/libgcc_s.so.1" tmp
-    [ -f "$so" ] || { warn "fix_libgcc_s: no $so"; return 0; }
-    tmp="$(mktemp -d)"
-    cp "$so" "$tmp/in.a"
-    ( cd "$tmp" && "$ar" -X32_64 x in.a )
-    if [ -f "$tmp/shr.imp" ] && [ -f "$tmp/shr.o" ]; then
-        sed -i 's/^# 32$/# 64/' "$tmp/shr.imp"
-        ( cd "$tmp" && rm -f out.a && "$ar" -X32_64 rc out.a shr.o shr.imp )
-        cp "$tmp/out.a" "$so"
-        cp "$tmp/out.a" "$dir/libgcc_s.a"
-        rm -f "$dir/libgcc_s.so"; ( cd "$dir" && ln -s libgcc_s.so.1 libgcc_s.so )
-        log "fix_libgcc_s: corrected $so (+ libgcc_s.a) in $dir"
-    else
-        warn "fix_libgcc_s: unexpected members in $so; left as-is"
-    fi
-    rm -rf "$tmp"
-}
-
-log "Building target libgcc"
-make -C "$GCC_BUILD" -j"$JOBS" all-target-libgcc
-# Correct the shared libgcc in the build tree so the libstdc++/libatomic links
-# (which pull -lgcc_s from $GCC_BUILD/gcc) succeed.
-fix_libgcc_s "$GCC_BUILD/gcc"
-make -C "$GCC_BUILD" install-target-libgcc
-
-log "Building the rest of GCC (libstdc++, etc.)"
+log "Building the rest of GCC (libgcc, libstdc++, etc.)"
 make -C "$GCC_BUILD" -j"$JOBS"
 make -C "$GCC_BUILD" install
-# Correct the shared libgcc in the INSTALLED tree too (install copies the raw,
-# import-first .so.1 and omits libgcc_s.a).
-fix_libgcc_s "$PREFIX/$TARGET/lib"
 
 find "$PREFIX" -path "$SYSROOT" -prune -o -name '*.la' -print -exec rm -f {} +
 
@@ -430,7 +388,7 @@ Quick test (C):
 C++ shared library (the supported AIX model):
   $PREFIX/bin/${TARGET}-g++ --sysroot="$SYSROOT" -shared -Wl,-brtl -o libfoo.so foo.cpp
   # At RUNTIME on AIX, the shared C++ runtime must be reachable via LIBPATH:
-  #   $PREFIX/$TARGET/lib/{libstdc++.a,libgcc_s.a,libgcc_s.so.1,libatomic.a}
+  #   $PREFIX/$TARGET/lib/{libstdc++.a,libgcc_s.a,libatomic.a}
   # (libstdc++.so.6 lives inside libstdc++.a as the AIX shared-archive member).
 
 Add to PATH:
