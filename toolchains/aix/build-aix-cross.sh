@@ -271,7 +271,7 @@ gcc_configure() {
         --enable-languages=c,c++ \
         --disable-nls \
         --disable-libssp \
-        --with-cpu=powerpc64 \
+        --with-cpu=power8 \
         --disable-multilib \
         --with-aix-soname=svr4 \
         --disable-libgomp \
@@ -294,7 +294,7 @@ gcc_configure() {
 #    => --disable-multilib, and our GCC fork drops the fat-combine and just
 #       install the normally-built single-arch libraries.
 #
-#  * --with-cpu=powerpc64 sets cpu_is_64bit -> biarch64/t-aix64 -> the compiler
+#  * --with-cpu=power8 sets cpu_is_64bit -> biarch64/t-aix64 -> the compiler
 #    defaults to 64-bit codegen. With multilib disabled there is exactly one
 #    (64-bit) library set, so the default is internally consistent.
 #
