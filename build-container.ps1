@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory = $true)][string] $Tag,
     [Parameter(Mandatory = $false)][string] $BaseImageRegistry = "",
     [Parameter(Mandatory = $false)][string] $BaseImageTag = "",
-    [Parameter(Mandatory = $false)][switch] $Buildkit = $false
+    [Parameter(Mandatory = $false)][switch] $Buildkit = $false,
+    [Parameter(Mandatory = $false)][string] $MetadataFile = ""
 )
 
 $build_args = @()
@@ -34,6 +35,7 @@ if ($Buildkit) {
     }
     $build_opt = "--opt build-arg:"
     $cmd_args = -split "--progress=plain --output type=image,name=$OUTPUT_IMAGE,push=true --frontend=dockerfile.v0 --local context=. --local dockerfile=.\windows "
+    if ($MetadataFile) { $cmd_args += @("--metadata-file", $MetadataFile) }
     # Set cache arguments
     if ($env:CI_PIPELINE_SOURCE -eq "schedule") {
         $cmd_args += "--no-cache"

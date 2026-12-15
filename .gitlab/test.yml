@@ -9,9 +9,9 @@
   - job: build_rpm_x64
   - job: build_rpm_arm64
   - job: build_rpm_armhf
-  - job: build_windows_ltsc2022_x64
+  - job: sign_windows_ltsc2022_x64
     optional: true
-  - job: build_windows_ltsc2025_x64
+  - job: sign_windows_ltsc2025_x64
     optional: true
 
 # Get a restricted-permissions token for datadog-agent repository

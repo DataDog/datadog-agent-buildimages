@@ -60,6 +60,8 @@
 .build_bake:
   retry: 1 # BuildKit EOF and registry failures have recovered on rerun.
   id_tokens:
+    DDSIGN_ID_TOKEN:
+      aud: image-integrity
     DD_STS_OIDC_TOKEN:
       aud: dd-sts
   stage: build
@@ -75,9 +77,11 @@
       if [[ "$CI_PIPELINE_SOURCE" != "schedule" ]]; then
         PUSH="--push"
       fi
-    - docker buildx bake $PUSH ${PREVENT_CACHE:+--no-cache} $BAKE_TARGET
+    - docker buildx bake $PUSH ${PREVENT_CACHE:+--no-cache} --metadata-file bake-metadata.json $BAKE_TARGET
     - |
       if [[ "$CI_PIPELINE_SOURCE" != "schedule" ]]; then
+        DIGEST=$(jq -er --arg target "$BAKE_TARGET" '.[$target]["containerimage.digest"] | select(type == "string" and test("^sha256:[0-9a-f]{64}$"))' bake-metadata.json)
+        ddsign sign registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION@$DIGEST
         ./verify-image-layers.sh registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION
         crane manifest registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION | jq
         crane config registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION | jq
@@ -114,21 +118,10 @@ build_dd_agent_testing:
 build_docker_x64:
   extends: [.build_bake, .x64]
   timeout: 30m
-  id_tokens:
-    DDSIGN_ID_TOKEN:
-      aud: image-integrity
   variables:
     IMAGE: docker_x64
     IMAGE_VERSION: $IMAGE_VERSION_ROOT
     BAKE_TARGET: docker_x64-ci$ECR_TEST_ONLY
-  script:
-    - !reference [.build_bake, script]
-    - |
-      if [[ "$CI_PIPELINE_SOURCE" != "schedule" ]]; then
-        MANIFEST=$(crane manifest registry.ddbuild.io/ci/datadog-agent-buildimages/${IMAGE}${ECR_TEST_ONLY}:${IMAGE_VERSION})
-        DIGEST=sha256:$(echo -n "$MANIFEST" | sha256sum | awk '{print $1}')
-        ddsign sign registry.ddbuild.io/ci/datadog-agent-buildimages/${IMAGE}${ECR_TEST_ONLY}:${IMAGE_VERSION}@${DIGEST}
-      fi
 
 build_btf_gen:
   extends: [.fast_build, .x64]
@@ -286,10 +279,10 @@ build_dev_env_workspace_arm64:
   script:
     - aws s3 cp --only-show-errors s3://binaries-ddbuild-io-prod/ci-identities/ci-identities-ci-job-client/versions/$CI_IDENTITIES_CI_JOB_CLIENT_VERSION/ci-identities-ci-job-client-windows-amd64.exe .
     - $OUTPUT_IMAGE = "registry.ddbuild.io/ci/datadog-agent-buildimages/${IMAGE}${ECR_TEST_ONLY}"
-    - .\build-container.ps1 -Image $OUTPUT_IMAGE -Tag $IMAGE_VERSION -BaseImageRegistry $BASE_IMAGE_REGISTRY -BaseImageTag $BASE_IMAGE_TAG -Buildkit
+    - .\build-container.ps1 -Image $OUTPUT_IMAGE -Tag $IMAGE_VERSION -BaseImageRegistry $BASE_IMAGE_REGISTRY -BaseImageTag $BASE_IMAGE_TAG -Buildkit -MetadataFile "${IMAGE}.metadata.json"
     - New-Item -ItemType File -Path "windows.image" -Force # Create a file to indicate that the image is built
   artifacts:
-    paths: ["./windows.image"]
+    paths: ["./windows.image", "./*.metadata.json"]
     expire_in: 1 day
 
 build_windows_ltsc2022_x64:
@@ -307,3 +300,32 @@ build_windows_ltsc2025_x64:
     BASE_IMAGE_TAG: 4.8.1-windowsservercore-ltsc2025
     IMAGE: windows_ltsc2025_x64
     WINDOWS_VERSION: 2025
+
+.sign_windows_x64:
+  extends: [.x64]
+  stage: build
+  rules:
+    - !reference [.build_windows_x64, rules]
+  id_tokens:
+    DDSIGN_ID_TOKEN:
+      aud: image-integrity
+  script:
+    - |
+      DIGEST=$(jq -er '.["containerimage.digest"] | select(type == "string" and test("^sha256:[0-9a-f]{64}$"))' "${IMAGE}.metadata.json")
+      ddsign sign registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION@$DIGEST
+
+sign_windows_ltsc2022_x64:
+  extends: .sign_windows_x64
+  needs:
+    - job: build_windows_ltsc2022_x64
+      artifacts: true
+  variables:
+    IMAGE: windows_ltsc2022_x64
+
+sign_windows_ltsc2025_x64:
+  extends: .sign_windows_x64
+  needs:
+    - job: build_windows_ltsc2025_x64
+      artifacts: true
+  variables:
+    IMAGE: windows_ltsc2025_x64
