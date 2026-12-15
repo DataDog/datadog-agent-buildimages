@@ -122,21 +122,6 @@ RUN git clone https://github.com/tpoechtrager/osxcross.git /tmp/osxcross && \
 
 RUN --mount=type=bind,src=./linux/scripts/osxcross.sh,dst=/mnt/osxcross.sh cd /tmp/osxcross && /mnt/osxcross.sh && rm -rf /tmp/osxcross
 
-FROM extraction_base AS aix_cross_builder
-# AIX cross-compiler (GCC targeting IBM AIX/PowerPC) fetched from MASS.
-# The toolchain and the AIX sysroot are separate archives, both extracted into compiler/.
-ARG TARGETARCH
-ARG CTNG_ARCH
-RUN apt-get update -qy && apt-get install -y --no-install-recommends curl openssl \
-    && rm -rf /var/lib/apt/lists/*
-RUN --mount=type=bind,src=./toolchains,dst=/toolchains \
-    mkdir -p /opt/aix-cross && \
-    if [ "${TARGETARCH}" = "amd64" ]; then \
-        /toolchains/scripts/fetch-toolchain.sh "${CTNG_ARCH}" aix /opt/aix-cross \
-            || { rm -rf /opt/aix-cross/*; echo "WARNING: could not fetch the AIX cross-compiler from MASS (outside of DD internal network?); continuing without it" >&2; }; \
-    fi
-RUN --mount=type=bind,src=./linux/scripts/aix-cross.sh,dst=/mnt/aix-cross.sh /mnt/aix-cross.sh
-
 FROM build_base AS python_builder
 # Python and Conda setup
 
@@ -444,9 +429,6 @@ COPY --from=toolchain_fetcher /opt/toolchains /opt/toolchains
 # Osxcross
 COPY --from=osxcross_builder /opt/osxcross ${OSXCROSS_PATH}
 
-# AIX cross-compiler
-COPY --from=aix_cross_builder /opt/aix-cross /opt/aix-cross
-
 # Protobuf
 COPY --from=protobuf_builder /usr/bin/protoc /usr/bin/protoc
 COPY --from=protobuf_builder /usr/include/google /usr/include/google
@@ -586,7 +568,7 @@ RUN groupadd -g 1000 dd && \
 # Set up environment
 ARG CTNG_ARCH
 ARG CTNG_CROSS_ARCH
-ENV PATH="${CONDA_PATH}/condabin:${GOBIN}:${CARGO_INSTALL_ROOT}/bin:/usr/local/go/bin:${RUBY_PATH}/bin:${UV_TOOL_BIN_DIR}:/opt/toolchains/${CTNG_ARCH}/bin:/opt/toolchains/${CTNG_CROSS_ARCH}/bin:${OSXCROSS_PATH}/bin:/opt/aix-cross/bin:${PATH}"
+ENV PATH="${CONDA_PATH}/condabin:${GOBIN}:${CARGO_INSTALL_ROOT}/bin:/usr/local/go/bin:${RUBY_PATH}/bin:${UV_TOOL_BIN_DIR}:/opt/toolchains/${CTNG_ARCH}/bin:/opt/toolchains/${CTNG_CROSS_ARCH}/bin:${OSXCROSS_PATH}/bin:${PATH}"
 ENV BUNDLE_GLOBAL_GEM_CACHE="true"
 
 # Set up missing environment variables
