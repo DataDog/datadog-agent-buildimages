@@ -80,8 +80,8 @@
     - docker buildx bake $PUSH ${PREVENT_CACHE:+--no-cache} --metadata-file bake-metadata.json $BAKE_TARGET
     - |
       if [[ "$CI_PIPELINE_SOURCE" != "schedule" ]]; then
-        DIGEST=$(jq -er --arg target "$BAKE_TARGET" '.[$target]["containerimage.digest"] | select(type == "string" and test("^sha256:[0-9a-f]{64}$"))' bake-metadata.json)
-        ddsign sign registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION@$DIGEST
+        jq -e --arg target "$BAKE_TARGET" '.[$target] | select(type == "object")' bake-metadata.json > image-metadata.json
+        ddsign sign registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION --docker-metadata-file image-metadata.json
         ./verify-image-layers.sh registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION
         crane manifest registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION | jq
         crane config registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION | jq
@@ -311,8 +311,7 @@ build_windows_ltsc2025_x64:
       aud: image-integrity
   script:
     - |
-      DIGEST=$(jq -er '.["containerimage.digest"] | select(type == "string" and test("^sha256:[0-9a-f]{64}$"))' "${IMAGE}.metadata.json")
-      ddsign sign registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION@$DIGEST
+      ddsign sign registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION --docker-metadata-file "${IMAGE}.metadata.json"
 
 sign_windows_ltsc2022_x64:
   extends: .sign_windows_x64
