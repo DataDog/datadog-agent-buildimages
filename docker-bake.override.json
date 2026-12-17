@@ -2,17 +2,17 @@
   "variable": {
     "go_versions": {
       "default": {
-        "GO_VERSION": "1.27.5"
+        "GO_VERSION": "1.28rc1"
       }
     },
     "go_checksums_amd64": {
       "default": {
-        "GO_SHA256": "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+        "GO_SHA256": "5c92e3a1f302de11de60a77b8ce7947f5ac9af3b9b42902b105ea480ccc62665"
       }
     },
     "go_checksums_arm64": {
       "default": {
-        "GO_SHA256": "6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"
+        "GO_SHA256": "75498418ef33eb9bc372edc6da2844ab06e6b3e88ddec5bf095168ef998e1e7a"
       }
     }
   }
