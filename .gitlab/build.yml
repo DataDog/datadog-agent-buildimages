@@ -60,6 +60,8 @@
 .build_bake:
   retry: 1 # BuildKit EOF and registry failures have recovered on rerun.
   id_tokens:
+    DDSIGN_ID_TOKEN:
+      aud: image-integrity
     DD_STS_OIDC_TOKEN:
       aud: dd-sts
   stage: build
@@ -71,18 +73,22 @@
     IMAGE_VERSION_ROOT: v$CI_PIPELINE_ID-${CI_COMMIT_SHORT_SHA}
   script:
     - |
-      PUSH=""
+      set -euo pipefail
+      PUSH_ARGS=()
       if [[ "$CI_PIPELINE_SOURCE" != "schedule" ]]; then
-        PUSH="--push"
+        PUSH_ARGS=(--push --metadata-file build-metadata.json)
       fi
-    - docker buildx bake $PUSH ${PREVENT_CACHE:+--no-cache} $BAKE_TARGET
-    - |
+      docker buildx bake ${PUSH_ARGS[@]+"${PUSH_ARGS[@]}"} ${PREVENT_CACHE:+--no-cache} "$BAKE_TARGET"
       if [[ "$CI_PIPELINE_SOURCE" != "schedule" ]]; then
-        ./verify-image-layers.sh registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION
-        crane manifest registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION | jq
-        crane config registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION | jq
-        export SIZE=$(crane manifest registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION | jq '.config.size + ([.layers[].size] | add)')
-        ./send-metrics.sh $IMAGE $SIZE $CI_COMMIT_REF_NAME
+        IMAGE_REF="registry.ddbuild.io/ci/datadog-agent-buildimages/${IMAGE}${ECR_TEST_ONLY}:${IMAGE_VERSION}"
+        DIGEST="$(jq -er --arg t "${BAKE_TARGET}" '.[$t]["containerimage.digest"]' build-metadata.json)"
+        [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "invalid bake digest: ${DIGEST}" >&2; exit 1; }
+        ./verify-image-layers.sh "${IMAGE_REF}@${DIGEST}"
+        ddsign sign "${IMAGE_REF}@${DIGEST}"
+        crane manifest "${IMAGE_REF}@${DIGEST}" | jq
+        crane config "${IMAGE_REF}@${DIGEST}" | jq
+        export SIZE=$(crane manifest "${IMAGE_REF}@${DIGEST}" | jq '.config.size + ([.layers[].size] | add)')
+        ./send-metrics.sh "$IMAGE" "$SIZE" "$CI_COMMIT_REF_NAME"
       fi
 
 build_linux_amd64:
@@ -114,21 +120,10 @@ build_dd_agent_testing:
 build_docker_x64:
   extends: [.build_bake, .x64]
   timeout: 30m
-  id_tokens:
-    DDSIGN_ID_TOKEN:
-      aud: image-integrity
   variables:
     IMAGE: docker_x64
     IMAGE_VERSION: $IMAGE_VERSION_ROOT
     BAKE_TARGET: docker_x64-ci$ECR_TEST_ONLY
-  script:
-    - !reference [.build_bake, script]
-    - |
-      if [[ "$CI_PIPELINE_SOURCE" != "schedule" ]]; then
-        MANIFEST=$(crane manifest registry.ddbuild.io/ci/datadog-agent-buildimages/${IMAGE}${ECR_TEST_ONLY}:${IMAGE_VERSION})
-        DIGEST=sha256:$(echo -n "$MANIFEST" | sha256sum | awk '{print $1}')
-        ddsign sign registry.ddbuild.io/ci/datadog-agent-buildimages/${IMAGE}${ECR_TEST_ONLY}:${IMAGE_VERSION}@${DIGEST}
-      fi
 
 build_btf_gen:
   extends: [.fast_build, .x64]
@@ -186,14 +181,14 @@ build_docker_arm64:
   before_script:
     - !reference [.build, before_script]
   script:
-    - >
-      docker manifest create $TARGET_IMAGE:$IMAGE_VERSION
-      $TARGET_IMAGE:$IMAGE_VERSION-amd64
-      $TARGET_IMAGE:$IMAGE_VERSION-arm64
-    - MANIFEST=$(docker manifest inspect $TARGET_IMAGE:$IMAGE_VERSION)
-    - DIGEST=sha256:$(echo -n "$MANIFEST" | sha256sum | awk '{print $1}')
-    - docker manifest push $TARGET_IMAGE:$IMAGE_VERSION
-    - ddsign sign $TARGET_IMAGE:$IMAGE_VERSION@${DIGEST}
+    - |
+      set -euo pipefail
+      docker manifest create "${TARGET_IMAGE}:${IMAGE_VERSION}" \
+        "${TARGET_IMAGE}:${IMAGE_VERSION}-amd64" \
+        "${TARGET_IMAGE}:${IMAGE_VERSION}-arm64"
+      DIGEST="$(docker manifest push "${TARGET_IMAGE}:${IMAGE_VERSION}" | tail -n 1 | tr -d '[:space:]')"
+      [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "invalid manifest digest: ${DIGEST}" >&2; exit 1; }
+      ddsign sign "${TARGET_IMAGE}:${IMAGE_VERSION}@${DIGEST}"
 
 build_multiarch_linux:
   extends: [.build_multiarch]
@@ -211,14 +206,14 @@ build_multiarch_devenv_workspace:
   variables:
     TARGET_IMAGE: registry.ddbuild.io/ci/datadog-agent-buildimages/dev-env-workspace$ECR_TEST_ONLY
   script:
-    - >
-      docker manifest create $TARGET_IMAGE:$IMAGE_VERSION
-      registry.ddbuild.io/ci/datadog-agent-buildimages/dev-env-workspace-amd64$ECR_TEST_ONLY:$IMAGE_VERSION
-      registry.ddbuild.io/ci/datadog-agent-buildimages/dev-env-workspace-arm64$ECR_TEST_ONLY:$IMAGE_VERSION
-    - MANIFEST=$(docker manifest inspect $TARGET_IMAGE:$IMAGE_VERSION)
-    - DIGEST=sha256:$(echo -n "$MANIFEST" | sha256sum | awk '{print $1}')
-    - docker manifest push $TARGET_IMAGE:$IMAGE_VERSION
-    - ddsign sign $TARGET_IMAGE:$IMAGE_VERSION@${DIGEST}
+    - |
+      set -euo pipefail
+      docker manifest create "${TARGET_IMAGE}:${IMAGE_VERSION}" \
+        "registry.ddbuild.io/ci/datadog-agent-buildimages/dev-env-workspace-amd64${ECR_TEST_ONLY}:${IMAGE_VERSION}" \
+        "registry.ddbuild.io/ci/datadog-agent-buildimages/dev-env-workspace-arm64${ECR_TEST_ONLY}:${IMAGE_VERSION}"
+      DIGEST="$(docker manifest push "${TARGET_IMAGE}:${IMAGE_VERSION}" | tail -n 1 | tr -d '[:space:]')"
+      [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "invalid manifest digest: ${DIGEST}" >&2; exit 1; }
+      ddsign sign "${TARGET_IMAGE}:${IMAGE_VERSION}@${DIGEST}"
 
 build_dev_env_linux_x64:
   extends: [.fast_build, .no_schedule, .x64]
@@ -286,10 +281,16 @@ build_dev_env_workspace_arm64:
   script:
     - aws s3 cp --only-show-errors s3://binaries-ddbuild-io-prod/ci-identities/ci-identities-ci-job-client/versions/$CI_IDENTITIES_CI_JOB_CLIENT_VERSION/ci-identities-ci-job-client-windows-amd64.exe .
     - $OUTPUT_IMAGE = "registry.ddbuild.io/ci/datadog-agent-buildimages/${IMAGE}${ECR_TEST_ONLY}"
-    - .\build-container.ps1 -Image $OUTPUT_IMAGE -Tag $IMAGE_VERSION -BaseImageRegistry $BASE_IMAGE_REGISTRY -BaseImageTag $BASE_IMAGE_TAG -Buildkit
+    - .\build-container.ps1 -Image $OUTPUT_IMAGE -Tag $IMAGE_VERSION -BaseImageRegistry $BASE_IMAGE_REGISTRY -BaseImageTag $BASE_IMAGE_TAG -Buildkit -MetadataFile windows-metadata.json
+    - |
+      $digest = (Get-Content -Raw "windows-metadata.json" | ConvertFrom-Json).'containerimage.digest'
+      if ($digest -notmatch '^sha256:[0-9a-f]{64}$') { throw "Invalid containerimage.digest: $digest" }
+      Set-Content -Path "windows-image.env" -Value "IMAGE_DIGEST=$digest" -Encoding Ascii
     - New-Item -ItemType File -Path "windows.image" -Force # Create a file to indicate that the image is built
   artifacts:
     paths: ["./windows.image"]
+    reports:
+      dotenv: windows-image.env
     expire_in: 1 day
 
 build_windows_ltsc2022_x64:
@@ -307,3 +308,38 @@ build_windows_ltsc2025_x64:
     BASE_IMAGE_TAG: 4.8.1-windowsservercore-ltsc2025
     IMAGE: windows_ltsc2025_x64
     WINDOWS_VERSION: 2025
+
+# Sign Windows images from Linux: Windows runners lack ddsign and an
+# image-integrity signing identity.
+.sign_windows_x64:
+  extends: [.x64]
+  stage: build
+  retry: 1
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - !reference [.build_windows_x64, rules]
+  id_tokens:
+    DDSIGN_ID_TOKEN:
+      aud: image-integrity
+  script:
+    - |
+      set -euo pipefail
+      IMAGE_DIGEST="$(printf '%s' "${IMAGE_DIGEST:-}" | tr -d '\r')"
+      [[ "${IMAGE_DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "invalid IMAGE_DIGEST: ${IMAGE_DIGEST:-<empty>}" >&2; exit 1; }
+      IMAGE_REF="registry.ddbuild.io/ci/datadog-agent-buildimages/${IMAGE}${ECR_TEST_ONLY}:${IMAGE_VERSION}"
+      ddsign sign "${IMAGE_REF}@${IMAGE_DIGEST}"
+
+sign_windows_ltsc2022_x64:
+  extends: [.sign_windows_x64]
+  needs:
+    - job: build_windows_ltsc2022_x64
+  variables:
+    IMAGE: windows_ltsc2022_x64
+
+sign_windows_ltsc2025_x64:
+  extends: [.sign_windows_x64]
+  needs:
+    - job: build_windows_ltsc2025_x64
+  variables:
+    IMAGE: windows_ltsc2025_x64

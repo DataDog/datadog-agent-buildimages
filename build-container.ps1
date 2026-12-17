@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory = $true)][string] $Tag,
     [Parameter(Mandatory = $false)][string] $BaseImageRegistry = "",
     [Parameter(Mandatory = $false)][string] $BaseImageTag = "",
-    [Parameter(Mandatory = $false)][switch] $Buildkit = $false
+    [Parameter(Mandatory = $false)][switch] $Buildkit = $false,
+    [Parameter(Mandatory = $false)][string] $MetadataFile = ""
 )
 
 $build_args = @()
@@ -41,6 +42,9 @@ if ($Buildkit) {
         $cmd_args += -split "--import-cache type=registry,ref=$CACHE_IMAGE"
     }
     $cmd_args += -split "--export-cache type=registry,ref=$CACHE_IMAGE"
+    if ($MetadataFile) {
+        $cmd_args += @("--metadata-file", $MetadataFile)
+    }
 } else {
     $cmd_args = -split "-m 4096M -t $OUTPUT_IMAGE --file .\windows\Dockerfile ."
 }
