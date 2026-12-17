@@ -114,6 +114,7 @@ build_rpm_x64:
 build_dd_agent_testing:
   extends: [.fast_build, .x64]
   variables:
+    BASE_IMAGE_REGISTRY: registry.ddbuild.io/images/mirror
     DOCKERFILE: dd-agent-testing/Dockerfile
     IMAGE: dd-agent-testing
 
@@ -128,6 +129,7 @@ build_docker_x64:
 build_btf_gen:
   extends: [.fast_build, .x64]
   variables:
+    BASE_IMAGE_REGISTRY: registry.ddbuild.io/images/mirror
     DOCKERFILE: btf-gen/Dockerfile
     IMAGE: btf-gen
 
