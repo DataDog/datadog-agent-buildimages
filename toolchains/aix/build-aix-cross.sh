@@ -34,7 +34,7 @@ set -euo pipefail
 # GCC stays on 13.x to match the GCC 13 runtime (libstdc++, libgcc) that IBM's
 # AIX Toolbox installs on the target machines.
 BINUTILS_GIT_URL="${BINUTILS_GIT_URL:-https://github.com/chouquette/binutils-gdb.git}"
-BINUTILS_GIT_COMMIT="${BINUTILS_GIT_COMMIT:-de4799cd991e7a09da86a7372c54c1ec88af0fec}"
+BINUTILS_GIT_COMMIT="${BINUTILS_GIT_COMMIT:-017a8728b0cfb01a55163ad3fd56c8e3895eca1e}"
 GCC_GIT_URL="${GCC_GIT_URL:-https://github.com/chouquette/gcc.git}"
 GCC_GIT_COMMIT="${GCC_GIT_COMMIT:-35b62e4e265a9a1e14d798d914143a8dfd38e047}"
 
