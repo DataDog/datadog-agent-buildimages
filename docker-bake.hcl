@@ -31,7 +31,7 @@ variable "versions" {
     DATADOG_PACKAGES_VERSION = "42796a26609b975947ddaafe1672dd04f47418ea"
     MACOSX_SDK_VERSION       = "14.0"
     OSXCROSS_COMMIT          = "e6ab3fa7423f9235ce9ed6381d6d3af191b46b59"
-    PULUMI_VERSION         = "3.255.0"
+    PULUMI_VERSION         = "3.281.0"
     DD_OCTO_STS_VERSION    = "v1.9.3"
     MOLD_VERSION           = "2.40.4"
     DOTSLASH_VERSION       = "0.5.9"
