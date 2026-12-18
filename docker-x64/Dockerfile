@@ -1,10 +1,14 @@
 ARG DD_OCTO_STS_VERSION=latest
+ARG DATADOG_PACKAGES_VERSION
 ARG BUILDENV_REGISTRY
 
 FROM registry.ddbuild.io/dd-octo-sts:${DD_OCTO_STS_VERSION} AS dd_octo_sts_builder
 # Dummy stage to download dd-octo-sts as it is distributed as a container image
 
 FROM registry.ddbuild.io/agent-delivery/dd-pkg:v159349830-5b76aaad@sha256:8dbe9f8d9f386651bd6d29d0a0c56026ccdefccc42194109e711ae68d3ab00b5 AS dd_pkg
+
+FROM registry.ddbuild.io/ci/datadog-packages/artifact:${DATADOG_PACKAGES_VERSION} AS datadog_packages_builder
+# Dummy stage to download datadog-packages as it is distributed as a container image
 
 FROM ${BUILDENV_REGISTRY}/images/docker:27.3.1
 
@@ -122,3 +126,9 @@ COPY --from=dd_octo_sts_builder /usr/local/bin/dd-octo-sts /usr/local/bin/dd-oct
 LABEL dd_octo_sts_version="${DD_OCTO_STS_VERSION}"
 
 COPY --from=dd_pkg /usr/local/bin/dd-pkg /usr/local/bin/dd-pkg
+
+# datadog-package
+ARG DATADOG_PACKAGES_VERSION
+COPY --from=datadog_packages_builder /datadog-package /usr/local/bin/datadog-package
+LABEL datadog_packages_version="${DATADOG_PACKAGES_VERSION}"
+RUN datadog-package --help > /dev/null && ddsign version
