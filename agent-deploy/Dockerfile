@@ -220,7 +220,7 @@ COPY --from=registry.ddbuild.io/dd-octo-sts:v1.9.3@sha256:f8412df42db2e1879182c8
 
 # Install ddsign
 COPY --from=registry.ddbuild.io/ddsign:v1.11.26@sha256:d45c5924b2dbdca23d18d8822fe06ddc34afdb9d4e703df5225fbaea43ddb04b /usr/local/bin/ddsign /usr/local/bin/ddsign
-RUN ddsign --version
+RUN ddsign version
 
 # Install Datadog private CA certificates
 # (to be able to use services via Fabric)
