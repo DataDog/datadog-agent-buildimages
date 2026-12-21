@@ -27,23 +27,23 @@ dda.env                             @DataDog/agent-devx
 /btf-gen/                           @DataDog/ebpf-platform @DataDog/agent-devx
 
 # Linux test & build images
-/rpm-arm64/                         @DataDog/agent-devx @DataDog/agent-build
-/rpm-armhf/                         @DataDog/agent-devx @DataDog/agent-build
-/rpm-x64/                           @DataDog/agent-devx @DataDog/agent-build
-/linux/                             @DataDog/agent-devx @DataDog/agent-build
+/rpm-arm64/                         @DataDog/agent-devx
+/rpm-armhf/                         @DataDog/agent-devx
+/rpm-x64/                           @DataDog/agent-devx
+/linux/                             @DataDog/agent-devx
 
 # Cross-toolchains
-/toolchains/                        @DataDog/agent-build
-/.gitlab/toolchains.yml             @DataDog/agent-build
+/toolchains/                        @DataDog/agent-devx
+/.gitlab/toolchains.yml             @DataDog/agent-devx
 
 # Windows test & build images
 /windows/                           @DataDog/windows-products @DataDog/agent-devx
 
 # Docker images
-/docker-arm64/                      @DataDog/agent-build @DataDog/agent-devx
-/docker-x64/                        @DataDog/agent-build @DataDog/agent-devx
+/docker-arm64/                      @DataDog/agent-devx
+/docker-x64/                        @DataDog/agent-devx
 /dev-envs/                          @DataDog/agent-devx
 
 # Tools
 /tools/                             @DataDog/agent-devx
-/tools/dotslash/config/             @DataDog/agent-devx @DataDog/agent-build
+/tools/dotslash/config/             @DataDog/agent-devx
