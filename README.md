@@ -44,17 +44,18 @@ In your datadog-agent-buildimages's PR:
 
 Refer to [this section](#If-you-need-multiple-test-commits-in-agent-buildimages) to test your PR.
 
-### Invoke task
-The `update-go` invoke task updates all Go versions and SHA256 of the repository.
+### DDA command
+The `dda run update go` command updates the Go version and SHA256 checksums in the repository.
+It accepts stable releases (`X.Y.Z`) and release candidates (`X.YrcN`).
 
 For example:
 ```sh
-inv update-go -v 1.20.8
+dda run update go 1.28rc1 --check-archive
 ```
-You can use the `--check-archive` argument to have the task download the archives and check that
-their SHA256 are the expected ones.
+The `--check-archive` option downloads the archives and verifies their SHA256 checksums.
 
-Note that the task does all changes locally and doesn't create a branch or a PR.
+The command makes changes locally without creating a branch or PR. To automate that,
+run the [Open Go Update PR workflow](.github/workflows/go-update.yml).
 
 ### Manual process
 Upgrade all `GO_VERSION` and hashes in the Dockerfiles like in

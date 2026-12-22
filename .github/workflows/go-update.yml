@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       go_version:
-        description: 'Go version (format X.Y.Z, e.g. 1.27.0)'
+        description: 'Go version (X.Y.Z or X.YrcN, e.g. 1.28rc1)'
         required: true
         type: string
       # TODO: uncomment when multi-branch support is implemented
@@ -45,9 +45,11 @@ jobs:
 
     steps:
       - name: Validate go_version
+        env:
+          GO_VERSION: ${{ inputs.go_version }}
         run: |
-          if [[ ! "${{ inputs.go_version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::go_version must be X.Y.Z (e.g. 1.27.0). Got: '${{ inputs.go_version }}'"
+          if [[ ! "$GO_VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+|rc[0-9]+)$ ]]; then
+            echo "::error::go_version must be X.Y.Z or X.YrcN (e.g. 1.28rc1). Got: '$GO_VERSION'"
             exit 1
           fi
 
@@ -75,8 +77,10 @@ jobs:
           python3 -m dda -v self dep sync -f legacy-build
 
       - name: Update Go version
+        env:
+          GO_VERSION: ${{ inputs.go_version }}
         run: |
-          dda run update go "${{ inputs.go_version }}" --check-archive
+          dda run update go "$GO_VERSION" --check-archive
 
       - name: Create Pull Request
         id: cpr

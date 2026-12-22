@@ -46,7 +46,7 @@ def _get_go_upstream_sha256(version) -> OrderedDict[Platform, str]:
     import httpx
 
     # Fetch the JSON data from go.dev/dl API
-    url = "https://go.dev/dl/?mode=json"
+    url = "https://go.dev/dl/?mode=json&include=all"
     res = httpx.get(url, follow_redirects=True)
     res.raise_for_status()
 
@@ -154,10 +154,8 @@ def cmd(app: Application, *, version: str, check_archive: bool) -> None:
     """
     import re
 
-    if not re.match("[0-9]+.[0-9]+.[0-9]+", version):
-        app.abort(
-            f"The version {version} doesn't have an expected format, it should be 3 numbers separated with a dot."
-        )
+    if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+|rc[0-9]+)", version):
+        app.abort(f"Invalid Go version {version!r}: expected X.Y.Z or X.YrcN (e.g. 1.28rc1).")
 
     shas = _get_go_upstream_sha256(version)
     if check_archive:
