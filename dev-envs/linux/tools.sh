@@ -105,6 +105,10 @@ curl_opts=(
   # https://github.com/golang/vscode-go/wiki/tools
   go install github.com/josharian/impl@latest
   go install github.com/fatih/gomodifytags@latest
+
+  # Only the binaries are needed. This must happen in the same layer as the installation:
+  # the cleanup in finalize.sh hides the files but does not make the image smaller.
+  go clean -cache -modcache
 )
 
 GOLANGCI_LINT_VERSION="$(curl "${curl_opts[@]}" https://raw.githubusercontent.com/DataDog/datadog-agent/main/internal/tools/go.mod | grep -Po '/golangci-lint.+v\K.+')"
@@ -118,3 +122,7 @@ install-binary \
 # alongside itself which are expected to be available to users after running the helper installation command.
 ddtool_binary_dir="$(dirname "$(dotslash -- fetch /usr/local/bin/ddtool)")"
 path-append "${ddtool_binary_dir}"
+
+# Drop the fetched binaries from this layer, finalize.sh empties the cache anyway.
+# DotSlash fetches them again on first use.
+dotslash -- clean

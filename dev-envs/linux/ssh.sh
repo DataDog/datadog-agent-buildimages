@@ -39,3 +39,6 @@ EOF
 
 # Force SSH for Go dependencies
 git config --global 'url.ssh://git@github.com/.insteadOf' 'https://github.com/'
+
+# Must happen in the same layer as the installation to make the image smaller
+apt-get clean && rm -rf /var/lib/apt/lists/*
