@@ -13,6 +13,11 @@ DDGL_VERSION=v0.3.0
 (
     umask 0002
     uv tool install "git+https://github.com/DataDog/ddgl-cli.git@${DDGL_VERSION}"
+
+    # Only the installed tool is needed. This must happen in the same layer as the
+    # installation: the cleanup in finalize.sh hides the files but does not make
+    # the image smaller.
+    uv cache clean
 )
 
 ddgl_config_dir="${DD_BUILD_CONFIG_ROOT}/ddgl"
