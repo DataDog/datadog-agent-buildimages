@@ -15,3 +15,6 @@ echo \
 
 apt-get update
 apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+# Must happen in the same layer as the installation to make the image smaller
+apt-get clean && rm -rf /var/lib/apt/lists/*
