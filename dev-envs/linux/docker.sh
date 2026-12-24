@@ -14,7 +14,10 @@ echo \
   tee /etc/apt/sources.list.d/docker.list > /dev/null
 
 apt-get update
-apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+# Only the client is installed: dev envs talk to the host daemon through the
+# /var/run/docker.sock bind mount wired up by init/entrypoint.sh. The engine
+# (docker-ce) and containerd.io add about 190 MB for a daemon nothing starts.
+apt-get install -y --no-install-recommends docker-ce-cli docker-buildx-plugin docker-compose-plugin
 
 # Must happen in the same layer as the installation to make the image smaller
 apt-get clean && rm -rf /var/lib/apt/lists/*
