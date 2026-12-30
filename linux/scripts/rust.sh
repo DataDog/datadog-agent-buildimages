@@ -11,10 +11,14 @@ echo "${RUSTUP_SHA256}  /root/.cargo/bin/rustc" | sha256sum --check
 # Set the default toolchain to the one we just installed
 /root/.cargo/bin/rustup default ${RUST_VERSION}
 
-# Remove unnecessary content like HTML documentation and already-unpacked cache archives.
+# Remove unnecessary content like HTML documentation and the download caches.
+# The registry index, the unpacked sources and the Git checkouts are caches for
+# the crates used to build the tools above: Cargo fetches them again when a
+# build needs them, so keeping them only makes the image bigger.
 rm -rf \
     /root/.rustup/toolchains/*/share/doc/rust/html \
-    /root/.cargo/registry/cache
+    /root/.cargo/git \
+    /root/.cargo/registry
 
 # Move binaries out of Cargo's default location so that we can cleanly move them to their
 # own directory and treat everything else as cached assets. This default mingling of files

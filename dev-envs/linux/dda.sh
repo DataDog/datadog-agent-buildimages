@@ -14,4 +14,9 @@ export UV_TOOL_BIN_DIR="/usr/local/bin"
     dda self telemetry disable
     dda config set update.mode check
     dda self dep sync -f mcp
+
+    # Only the installed tool is needed. This must happen in the same layer as the
+    # installation: the cleanup in finalize.sh hides the files but does not make
+    # the image smaller.
+    uv cache clean
 )
