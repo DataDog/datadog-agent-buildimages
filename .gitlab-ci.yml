@@ -4,6 +4,7 @@ include:
   - .gitlab/toolchains.yml
   - .gitlab/build.yml
   - .gitlab/test.yml
+  - .gitlab/go-update.yml
   - .gitlab/release.yml
   - .gitlab/notify.yml
 
@@ -13,6 +14,7 @@ stages:
   - build
   - availability_message # Jobs of this stage are defined in the notify.yml file
   - test
+  - go-update
   - release
   - notify
 
