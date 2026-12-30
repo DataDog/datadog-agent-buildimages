@@ -41,6 +41,19 @@ release:
       - IMG_SOURCES: registry.ddbuild.io/ci/datadog-agent-buildimages/linux:v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}-amd64,registry.ddbuild.io/ci/datadog-agent-buildimages/linux:v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}-arm64
         IMG_DESTINATIONS: agent-buildimages-linux:v$CI_PIPELINE_ID-${CI_COMMIT_SHORT_SHA},agent-buildimages-linux:latest
 
+release_dev_env_bits_code:
+  stage: release
+  extends: .docker_publish_job_definition
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: on_success
+  needs:
+    - build_dev_env_bits_code_x64
+    - build_dev_env_bits_code_arm64
+  variables:
+    IMG_SOURCES: registry.ddbuild.io/ci/datadog-agent-buildimages/dev-env-bits-code-x64:v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA},registry.ddbuild.io/ci/datadog-agent-buildimages/dev-env-bits-code-aarch64:v${CI_PIPELINE_ID}-${CI_COMMIT_SHORT_SHA}
+    IMG_DESTINATIONS: agent-dev-env-linux:bits-code-v$CI_PIPELINE_ID-${CI_COMMIT_SHORT_SHA}
+
 release_windows:
   stage: release
   rules:

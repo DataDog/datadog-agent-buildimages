@@ -237,6 +237,21 @@ build_dev_env_linux_arm64:
     BASE_IMAGE: registry.ddbuild.io/ci/datadog-agent-buildimages/linux$ECR_TEST_ONLY
     BASE_IMAGE_TAG: $IMAGE_VERSION-arm64
 
+build_dev_env_bits_code_x64:
+  extends: build_dev_env_linux_x64
+  variables: &bits_code_variables
+    IMAGE: dev-env-bits-code-$DD_TARGET_ARCH
+    IMAGE_VARIANT: bits-code
+  script: &build_and_test_bits_code
+    - !reference [.build, script]
+    - docker load --input "./$IMAGE-$IMAGE_VERSION.tar"
+    - bash dev-envs/linux/variants/bits-code/test.sh "registry.ddbuild.io/ci/datadog-agent-buildimages/$IMAGE${ECR_TEST_ONLY}:$IMAGE_VERSION"
+
+build_dev_env_bits_code_arm64:
+  extends: build_dev_env_linux_arm64
+  variables: *bits_code_variables
+  script: *build_and_test_bits_code
+
 build_dev_env_workspace_x64:
   extends: [.fast_build, .no_schedule, .x64]
   needs:
