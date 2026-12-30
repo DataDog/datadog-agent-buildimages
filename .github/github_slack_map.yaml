@@ -1,8 +1,4 @@
 # Review channels from datadog-agent/tasks/libs/pipeline/github_slack_map.yaml.
-'@datadog/agent-build':
-  review:
-    name: '#agent-build-reviews'
-    id: 'C08SK57TL1M'
 '@datadog/agent-devx':
   review:
     name: '#agent-devx-reviews'
