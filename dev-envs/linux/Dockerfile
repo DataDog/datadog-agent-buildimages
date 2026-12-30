@@ -106,6 +106,53 @@ EXPOSE 22
 # Run SSH server
 CMD ["sleep", "infinity"]
 
+# Bazelisk only downloads Bazel's JVM on first use. Keep a small private
+# runtime for keytool so startup can validate the mounted trust store offline.
+FROM ${BASE_IMAGE}:${BASE_IMAGE_TAG} AS bits-code-keytool
+
+USER root
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends openjdk-21-jdk-headless && \
+    rm -rf /var/lib/apt/lists/* && \
+    jlink --add-modules java.base,jdk.crypto.ec --strip-debug --no-header-files --no-man-pages \
+        --compress=zip-6 --output /opt/keytool
+
+# Use the build image's DDA and toolchains directly. Container exec does not
+# inherit the login shell or environment of the entrypoint.
+FROM ${BASE_IMAGE}:${BASE_IMAGE_TAG} AS bits-code
+
+USER root
+
+ENV HOME=/home/dd \
+    USER=dd \
+    LC_ALL=C.UTF-8 \
+    LANG=C.UTF-8
+ENV PATH="${DD_BUILD_INSTALL_ROOT}/conda/envs/ddpy3/bin:${HOME}/.local/bin:${PATH}" \
+    DD_BITS_CODE=1 \
+    DD_BAZEL_REMOTE_CACHE=off \
+    DDA_CONFIG="${HOME}/.config/dda/config.toml" \
+    DDA_INTERACTIVE=0 \
+    DDA_TELEMETRY_ENABLED=0 \
+    DDA_NO_DYNAMIC_DEPS=0 \
+    OMNIBUS_FORCE_PACKAGES=1 \
+    OMNIBUS_GIT_CACHE_DIR="${XDG_CACHE_HOME}/omnibus/git-cache" \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV REQUESTS_CA_BUNDLE="${SSL_CERT_FILE}" CURL_CA_BUNDLE="${SSL_CERT_FILE}" GIT_SSL_CAINFO="${SSL_CERT_FILE}"
+
+# Use the same public trust store password as the sandbox helper and keytool.
+RUN mkdir -p "${HOME}/.config/dda" && \
+    printf '[update]\nmode = "off"\n' > "${DDA_CONFIG}" && \
+    printf '%s\n' '' \
+        'startup --host_jvm_args=-Djavax.net.ssl.trustStore=/run/codegen-trust/java-cacerts' \
+        'startup --host_jvm_args=-Djavax.net.ssl.trustStorePassword=changeit' >> /etc/bazel.bazelrc
+
+COPY --from=bits-code-keytool /opt/keytool /opt/keytool
+COPY --chmod=755 init/ensure-shared-roots.sh /init/
+COPY --chmod=755 variants/bits-code/entrypoint.sh /init/
+ENTRYPOINT ["/init/entrypoint.sh"]
+CMD ["sleep", "infinity"]
+
 # This is the standard image used by Agent dev env tooling and it
 # MUST be the last stage in the file so that it's the default target.
 FROM base AS standard
